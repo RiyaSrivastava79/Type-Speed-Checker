@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TypeWriter Ultra</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at top, #0f172a, #020617);
+  color: #e2e8f0;
+  height: 100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.container {
+  width: 900px;
+  padding: 30px;
+  border-radius: 20px;
+  backdrop-filter: blur(15px);
+  background: rgba(255,255,255,0.05);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+h1 {
+  text-align:center;
+  font-size: 32px;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, #38bdf8, #22c55e);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.top-bar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:15px;
+}
+
+select {
+  padding:8px;
+  border-radius:8px;
+  border:none;
+  background:#1e293b;
+  color:white;
+}
+
+#quote {
+  font-size:22px;
+  line-height:1.8;
+  padding:20px;
+  border-radius:15px;
+  background:#020617;
+  min-height:120px;
+  margin-bottom:20px;
+}
+
+#input {
+  width:100%;
+  padding:14px;
+  font-size:18px;
+  border-radius:12px;
+  border:none;
+  outline:none;
+  background:#0f172a;
+  color:white;
+  border:1px solid #334155;
+}
+
+#input:focus {
+  border:1px solid #38bdf8;
+  box-shadow:0 0 10px #38bdf8;
+}
+
+.correct { color:#22c55e; }
+.incorrect { color:#ef4444; text-decoration:underline; }
+.current { border-bottom:2px solid #38bdf8; }
+
+.stats {
+  display:grid;
+  grid-template-columns: repeat(3,1fr);
+  gap:15px;
+  margin-top:20px;
+}
+
+.stat-box {
+  padding:15px;
+  border-radius:12px;
+  text-align:center;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+}
+
+.stat-box span {
+  font-size:22px;
+  font-weight:bold;
+}
+
+.progress-bar {
+  height:10px;
+  background:#1e293b;
+  border-radius:20px;
+  margin-top:20px;
+}
+
+.progress {
+  height:100%;
+  width:0%;
+  background: linear-gradient(90deg, #22c55e, #38bdf8);
+  border-radius:20px;
+  transition:0.3s;
+}
+
+button {
+  margin-top:20px;
+  width:100%;
+  padding:12px;
+  font-size:16px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(90deg, #38bdf8, #22c55e);
+  color:white;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover {
+  transform:scale(1.05);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>⚡ TypeWriter Ultra</h1>
+
+<div class="top-bar">
+  Mode:
+  <select id="mode">
+    <option value="easy">Easy</option>
+    <option value="medium">Medium</option>
+    <option value="hard">Hard</option>
+  </select>
+</div>
+
+<div id="quote"></div>
+<input type="text" id="input" placeholder="Start typing here..." autofocus>
+
+<div class="stats">
+  <div class="stat-box">⏱ Time<br><span id="time">0</span></div>
+  <div class="stat-box">⚡ WPM<br><span id="wpm">0</span></div>
+  <div class="stat-box">🎯 Accuracy<br><span id="accuracy">100</span>%</div>
+</div>
+
+<div class="progress-bar">
+  <div class="progress" id="progress"></div>
+</div>
+
+<button onclick="resetTest()">Restart Test</button>
+</div>
+
+<script>
+const quotes = {
+  easy: [
+    "I love coding with snacks beside me.",
+    "Typing fast makes me feel like a hacker.",
+    "Pizza and programming are best friends.",
+    "Debugging is like solving a mystery.",
+    "Keyboard is my real best friend."
+  ],
+  medium: [
+    "Why do programmers prefer dark mode? Because light attracts bugs.",
+    "I opened my laptop to study but ended up watching reels.",
+    "Coding at night hits different when everything is silent.",
+    "My code works I have no idea why.",
+    "I fix one bug and create three more bugs."
+  ],
+  hard: [
+    "Sometimes I feel like my code understands me better than people do.",
+    "Consistency and patience are the real secrets behind mastering any skill in life.",
+    "Typing speed improves when you stop looking at the keyboard and trust your muscle memory.",
+    "A great programmer is not the one who knows everything but the one who never gives up.",
+    "Late night coding sessions often lead to the most creative solutions."
+  ]
+};
+
+const quoteEl = document.getElementById("quote");
+const inputEl = document.getElementById("input");
+const timeEl = document.getElementById("time");
+const wpmEl = document.getElementById("wpm");
+const accuracyEl = document.getElementById("accuracy");
+const progressEl = document.getElementById("progress");
+const modeEl = document.getElementById("mode");
+
+let startTime = null;
+let timer;
+
+function loadQuote() {
+  quoteEl.innerHTML = "";
+  const selectedArray = quotes[modeEl.value];
+  const selected = selectedArray[Math.floor(Math.random() * selectedArray.length)];
+
+  selected.split("").forEach(char => {
+    const span = document.createElement("span");
+    span.innerText = char;
+    quoteEl.appendChild(span);
+  });
+}
+
+function startTimer() {
+  startTime = new Date();
+  timer = setInterval(() => {
+    const time = Math.floor((new Date() - startTime) / 1000);
+    timeEl.innerText = time;
+
+    const words = inputEl.value.length / 5;
+    const wpm = Math.floor(words / (time / 60)) || 0;
+    wpmEl.innerText = wpm;
+  }, 1000);
+}
+
+inputEl.addEventListener("input", () => {
+  const quoteChars = quoteEl.querySelectorAll("span");
+  const inputChars = inputEl.value.split("");
+
+  if (!startTime) startTimer();
+
+  let correct = 0;
+
+  quoteChars.forEach((charSpan, index) => {
+    const char = inputChars[index];
+
+    if (char == null) {
+      charSpan.classList.remove("correct", "incorrect", "current");
+    } else if (char === charSpan.innerText) {
+      charSpan.classList.add("correct");
+      charSpan.classList.remove("incorrect");
+      correct++;
+    } else {
+      charSpan.classList.add("incorrect");
+      charSpan.classList.remove("correct");
+    }
+
+    if (index === inputChars.length) {
+      charSpan.classList.add("current");
+    } else {
+      charSpan.classList.remove("current");
+    }
+  });
+
+  const accuracy = Math.floor((correct / inputChars.length) * 100) || 100;
+  accuracyEl.innerText = accuracy;
+
+  const progress = (inputChars.length / quoteChars.length) * 100;
+  progressEl.style.width = progress + "%";
+
+  if (inputChars.length === quoteChars.length) {
+    clearInterval(timer);
+    alert("🔥 Finished! WPM: " + wpmEl.innerText + " | Accuracy: " + accuracy + "%");
+  }
+});
+
+function resetTest() {
+  clearInterval(timer);
+  inputEl.value = "";
+  timeEl.innerText = 0;
+  wpmEl.innerText = 0;
+  accuracyEl.innerText = 100;
+  progressEl.style.width = "0%";
+  startTime = null;
+  loadQuote();
+}
+
+modeEl.addEventListener("change", resetTest);
+
+loadQuote();
+</script>
+
+</body>
+</html>
